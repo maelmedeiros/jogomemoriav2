@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo da Memória</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f0f0;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #stats {
+      margin-bottom: 15px;
+      font-size: 18px;
+    }
+
+    #message {
+      font-size: 20px;
+      font-weight: bold;
+      margin: 10px 0;
+      color: #333;
+    }
+
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(4, 100px);
+      grid-gap: 10px;
+      justify-content: center;
+    }
+
+    .card {
+      width: 100px;
+      height: 100px;
+      perspective: 1000px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .card div {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      position: absolute;
+      backface-visibility: hidden;
+      transition: transform 0.5s;
+    }
+
+    .front {
+      background: #444;
+    }
+
+    .back {
+      transform: rotateY(180deg);
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card img {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+    }
+
+    .flipped .front {
+      transform: rotateY(180deg);
+    }
+
+    .flipped .back {
+      transform: rotateY(0);
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Jogo da Memória Colormaq</h1>
+  <div id="stats">Movimentos: <span id="moves">0</span> / <span id="maxMoves"></span></div>
+  <div id="message"></div>
+  <div id="game-board"></div>
+  <button id="restart">Reiniciar</button>
+
+  <script>
+    const images = [
+      "https://drive.google.com/uc?export=view&id=1T7ScS9Fx593YTLVMDqbtWmBhmet-ZdCk",
+      "https://drive.google.com/uc?export=view&id=1td4jgcc2c9nmjXiSvjPf3knwCIWYjNyE",
+      "https://drive.google.com/uc?export=view&id=1LkUEIcW0LJ-ZbqyOX_O6yJxqpcc8hLLN",
+      "https://drive.google.com/uc?export=view&id=1Ylq2n7Eql7MOF49DrR2wt_E1ElYH9M73",
+      "https://drive.google.com/uc?export=view&id=1KwuWE5DaHfoCkq-YYCxOMjuTb4RhgCeu",
+      "https://drive.google.com/uc?export=view&id=1JshO5XkSPJLEW3asb4soTk35cUXprNVY",
+      "https://drive.google.com/uc?export=view&id=1QHg2FLaJ4TCZOF-OI6llzINAQlubv_R1",
+      "https://drive.google.com/uc?export=view&id=14NBvPuUx900z5f5BLbiInvqhxP9maaP2"
+    ];
+
+    let maxMoves = 10; // 🔹 Padrão de movimentos
+    let moves = 0;
+    let matches = 0;
+    let flippedCards = [];
+    let lockBoard = false;
+
+    const board = document.getElementById("game-board");
+    const movesDisplay = document.getElementById("moves");
+    const messageDisplay = document.getElementById("message");
+    const statsDisplay = document.getElementById("stats");
+    const maxMovesDisplay = document.getElementById("maxMoves");
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function createBoard() {
+      board.innerHTML = "";
+      moves = 0;
+      matches = 0;
+      flippedCards = [];
+      lockBoard = false;
+      movesDisplay.textContent = moves;
+      maxMovesDisplay.textContent = maxMoves;
+      messageDisplay.textContent = "";
+
+      const gameImages = shuffle([...images, ...images]);
+      gameImages.forEach(src => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.image = src;
+        card.innerHTML = `
+          <div class="front"></div>
+          <div class="back"><img src="${src}"></div>
+        `;
+        card.addEventListener("click", flipCard);
+        board.appendChild(card);
+      });
+    }
+
+    function flipCard() {
+      if (lockBoard) return;
+      if (this.classList.contains("flipped")) return;
+      if (moves >= maxMoves) return;
+
+      this.classList.add("flipped");
+      flippedCards.push(this);
+
+      if (flippedCards.length === 2) {
+        moves++;
+        movesDisplay.textContent = moves;
+
+        checkMatch();
+
+        // 🔹 Checar limite de movimentos
+        if (moves >= maxMoves && matches < images.length) {
+          setTimeout(() => {
+            messageDisplay.textContent = "❌ Não foi dessa vez!";
+            lockBoard = true;
+          }, 500);
+        }
+      }
+    }
+
+    function checkMatch() {
+      const [card1, card2] = flippedCards;
+      if (card1.dataset.image === card2.dataset.image) {
+        matches++;
+        flippedCards = [];
+        if (matches === images.length) {
+          messageDisplay.textContent = "🎉 Parabéns! Você venceu!";
+        }
+      } else {
+        lockBoard = true;
+        setTimeout(() => {
+          card1.classList.remove("flipped");
+          card2.classList.remove("flipped");
+          flippedCards = [];
+          lockBoard = false;
+        }, 1000);
+      }
+    }
+
+    document.getElementById("restart").addEventListener("click", createBoard);
+
+    createBoard();
+  </script>
+</body>
+</html>
